@@ -9,17 +9,6 @@
   "DisplayName": "LED Strip Light 3",
   "Fields": [
     {
-      "FieldName": "onlineStatus",
-      "FieldSourceType": "status",
-      "StatusKey": "onlineStatus",
-      "FieldDataType": "String",
-      "Description": "the connection status of the device. online or offline",
-      "IsBinary": true,
-      "BinarySensorDeviceClass": "connectivity",
-      "OnValue": "online",
-      "OffValue": "offline"
-    },
-    {
       "FieldName": "power",
       "FieldSourceType": "both",
       "StatusKey": "power",
@@ -115,9 +104,11 @@
       "IsBinary": false,
       "SensorDeviceClass": "timestamp"
     },
+    // online: the status returns onlineStatus ("online" / "offline") and the webhook sends online (true / false). The status value is converted to a boolean.
     {
       "FieldName": "online",
-      "FieldSourceType": "webhook",
+      "FieldSourceType": "both",
+      "StatusKey": "onlineStatus",
       "WebhookKey": "online",
       "FieldDataType": "Boolean",
       "Description": "determines if the device is connected to the internet or disconnected",

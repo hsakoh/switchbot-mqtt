@@ -119,12 +119,23 @@ public class MqttCoreService(
     /// <returns>A task representing the asynchronous operation.</returns>
     private async Task PublishFieldEntities(DeviceDefinition deviceDef, DeviceMqtt deviceMqtt, PhysicalDevice physicalDevice, CancellationToken cancellationToken)
     {
-        var fieldDefs = deviceDef.Fields;
-        // Create sensor/binary_sensor entities for each enabled field
-        var statusEntities = physicalDevice.Fields.Where(s => s.Enable)
-            .Select(s =>
+        // Resolve enabled fields. Skip saved fields that no longer exist in the device definition (e.g. removed or renamed by an update)
+        List<FieldDefinition> enabledFieldDefs = [];
+        foreach (var field in physicalDevice.Fields.Where(s => s.Enable))
+        {
+            var enabledFieldDef = deviceDef.Fields.FirstOrDefault(f => f.FieldName == field.FieldName);
+            if (enabledFieldDef == null)
             {
-                var fieldDef = fieldDefs.Where(f => f.FieldName == s.FieldName).First();
+                logger.LogWarning("Skipped field '{fieldName}' of '{deviceName}' ({deviceType}, {deviceId}): it is in the saved device config but not in the device definition (removed or renamed by an update). To clean up: 1) On the Ingress \"Device Configuration\" page, delete this device, fetch devices again, restore its settings (enable, polling, webhook) and save. 2) In Home Assistant, delete the old MQTT entity '{oldEntity}' or the whole MQTT device. 3) Restart the add-on.", field.FieldName, physicalDevice.DeviceName, physicalDevice.DeviceType, physicalDevice.DeviceId, $"*_{field.FieldName}_{physicalDevice.DeviceId}");
+                continue;
+            }
+            enabledFieldDefs.Add(enabledFieldDef);
+        }
+
+        // Create sensor/binary_sensor entities for each enabled field
+        var statusEntities = enabledFieldDefs
+            .Select(fieldDef =>
+            {
                 // Binary fields become binary_sensor entities (on/off)
                 if (fieldDef.IsBinary)
                 {
@@ -296,7 +307,15 @@ public class MqttCoreService(
             // Use predefined command definition for standard commands
             if (command.CommandType == CommandType.Command)
             {
-                commandDef = deviceDefinitionsManager.DeviceDefinitions.First(d => d.DeviceType == deviceConf.DeviceType).Commands.First(c => c.CommandType == command.CommandType && c.Command == command.Command);
+                var predefinedCommandDef = deviceDefinitionsManager.DeviceDefinitions.First(d => d.DeviceType == deviceConf.DeviceType).Commands.FirstOrDefault(c => c.CommandType == command.CommandType && c.Command == command.Command);
+                // Skip saved commands that no longer exist in the device definition (e.g. removed or renamed by an update)
+                // commandIndex is already incremented, so the object IDs of the other commands do not change
+                if (predefinedCommandDef == null)
+                {
+                    logger.LogWarning("Skipped command '{command}' of '{deviceName}' ({deviceType}, {deviceId}): it is in the saved device config but not in the device definition (removed or renamed by an update). To clean up: 1) On the Ingress \"Device Configuration\" page, delete this device, fetch devices again, restore its settings (enable, polling, webhook) and save. 2) In Home Assistant, delete the MQTT device '{mqttDevice}' and, if it exists, '{commandMqttDevice}'. 3) Restart the add-on.", command.Command, deviceConf.DeviceName, deviceConf.DeviceType, deviceConf.DeviceId, deviceConf.DeviceName, $"{deviceConf.DeviceName}-{command.Command}");
+                    continue;
+                }
+                commandDef = predefinedCommandDef;
             }
             else
             {
@@ -777,7 +796,7 @@ public class MqttCoreService(
             var field = physicalDevice.Fields.FirstOrDefault(f => f.FieldName == fieldDef.FieldName);
             if (field == null)
             {
-                logger.LogWarning("webhook field '{fieldName}' exists in device definition but not in saved device config for {deviceType}({deviceId}). The device definition may have changed. Please delete and re-fetch the device to apply the latest definition.", fieldDef.FieldName, physicalDevice.DeviceType, physicalDevice.DeviceId);
+                logger.LogWarning("Ignored webhook field '{fieldName}' of '{deviceName}' ({deviceType}, {deviceId}), value {value}: it is in the device definition but not in the saved device config (added or renamed by an update). To use it: 1) On the Ingress \"Device Configuration\" page, delete this device, fetch devices again, restore its settings (enable, polling, webhook) and save. 2) Restart the add-on.", fieldDef.FieldName, physicalDevice.DeviceName, physicalDevice.DeviceType, physicalDevice.DeviceId, kv.Value?.ToJsonString());
                 continue;
             }
             if (!field.Enable)
@@ -879,6 +898,7 @@ public class MqttCoreService(
                     || physicalDevice.DeviceType == DeviceType.BatteryCirculatorFan
                     || physicalDevice.DeviceType == DeviceType.BatteryCirculatorFan2Pro
                     || physicalDevice.DeviceType == DeviceType.CirculatorFan
+                    || physicalDevice.DeviceType == DeviceType.StandingCirculatorFan
                     || physicalDevice.DeviceType == DeviceType.EvaporativeHumidifier
                     || physicalDevice.DeviceType == DeviceType.AirPurifierPM25
                     || physicalDevice.DeviceType == DeviceType.AirPurifierTablePM25
@@ -951,7 +971,7 @@ public class MqttCoreService(
                 var field = physicalDevice.Fields.FirstOrDefault(f => f.FieldName == fieldDef.FieldName);
                 if (field == null)
                 {
-                    logger.LogWarning("missing device field definition(might need to remove and refetch the device) {deviceType},{key},{value}", physicalDevice.DeviceType, kv.Key, kv.Value?.ToJsonString());
+                    logger.LogWarning("Ignored status field '{fieldName}' of '{deviceName}' ({deviceType}, {deviceId}), value {value}: it is in the device definition but not in the saved device config (added or renamed by an update). To use it: 1) On the Ingress \"Device Configuration\" page, delete this device, fetch devices again, restore its settings (enable, polling, webhook) and save. 2) Restart the add-on.", fieldDef.FieldName, physicalDevice.DeviceName, physicalDevice.DeviceType, physicalDevice.DeviceId, kv.Value?.ToJsonString());
                     continue;
                 }
                 if (!field.Enable)
@@ -968,7 +988,13 @@ public class MqttCoreService(
                 }
 
                 status[fieldDef.FieldName] = kv.Value!.Copy();
-                
+
+                // Convert onlineStatus ("online" / "offline") to boolean when it shares a field with the webhook "online" (true / false)
+                if (fieldDef.StatusKey == "onlineStatus" && fieldDef.FieldDataType == FieldDataType.Boolean)
+                {
+                    status[fieldDef.FieldName] = string.Equals(status[fieldDef.FieldName]!.GetValue<string>(), "online", StringComparison.OrdinalIgnoreCase);
+                }
+
                 // Normalize power state to lowercase for specific devices
                 if (
                     (

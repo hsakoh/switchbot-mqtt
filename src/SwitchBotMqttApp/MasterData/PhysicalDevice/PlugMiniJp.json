@@ -8,18 +8,6 @@
   "IsSupportCommand": true,
   "DisplayName": "Plug Mini (JP)",
   "Fields": [
-    // onlineStatus: not in the official docs, but a real device (firmware V2.8-2.8) returns it in the status.
-    {
-      "FieldName": "onlineStatus",
-      "FieldSourceType": "status",
-      "StatusKey": "onlineStatus",
-      "FieldDataType": "String",
-      "Description": "the connection status of the device. online or offline",
-      "IsBinary": true,
-      "BinarySensorDeviceClass": "connectivity",
-      "OnValue": "online",
-      "OffValue": "offline"
-    },
     {
       "FieldName": "voltage",
       "FieldSourceType": "status",
@@ -127,9 +115,12 @@
       "IsBinary": false,
       "SensorDeviceClass": "timestamp"
     },
+    // online: the status returns onlineStatus ("online" / "offline") and the webhook sends online (true / false). The status value is converted to a boolean.
+    // onlineStatus is not in the official docs, but a real device (firmware V2.8-2.8) returns it in the status.
     {
       "FieldName": "online",
-      "FieldSourceType": "webhook",
+      "FieldSourceType": "both",
+      "StatusKey": "onlineStatus",
       "WebhookKey": "online",
       "FieldDataType": "Boolean",
       "Description": "determines if the device is connected to the internet or disconnected",
