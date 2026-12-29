@@ -8,6 +8,18 @@
   "IsSupportCommand": true,
   "DisplayName": "Relay Switch 1",
   "Fields": [
+    // onlineStatus: not in the official docs, but a real device (firmware V1.2-2.1) returns it in the status.
+    {
+      "FieldName": "onlineStatus",
+      "FieldSourceType": "status",
+      "StatusKey": "onlineStatus",
+      "FieldDataType": "String",
+      "Description": "the connection status of the device. online or offline",
+      "IsBinary": true,
+      "BinarySensorDeviceClass": "connectivity",
+      "OnValue": "online",
+      "OffValue": "offline"
+    },
     {
       "FieldName": "voltage",
       "FieldSourceType": "status",

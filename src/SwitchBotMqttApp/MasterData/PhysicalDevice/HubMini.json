@@ -2,10 +2,53 @@
   "DeviceType": "HubMini",
   "ApiDeviceTypeString": "Hub Mini",
   "PhysicalOrVirtual": "PhysicalDevice",
-  "IsSupportPolling": false,
+  "IsSupportPolling": true,
   "IsSupportWebhook": false,
   "IsSupportCommand": false,
   "DisplayName": "Hub Mini",
-  "Fields": [],
+  // The official docs have no device status for this device, but a real device returns the following fields.
+  "Fields": [
+    {
+      "FieldName": "onlineStatus",
+      "FieldSourceType": "status",
+      "StatusKey": "onlineStatus",
+      "FieldDataType": "String",
+      "Description": "the connection status of the device. online or offline",
+      "IsBinary": true,
+      "BinarySensorDeviceClass": "connectivity",
+      "OnValue": "online",
+      "OffValue": "offline"
+    },
+    {
+      "FieldName": "deviceId",
+      "FieldSourceType": "status",
+      "StatusKey": "deviceId",
+      "FieldDataType": "String",
+      "Description": "device ID",
+      "IsBinary": false,
+      "Icon": "mdi:information",
+      "EntityCategory": "diagnostic"
+    },
+    {
+      "FieldName": "deviceType",
+      "FieldSourceType": "status",
+      "StatusKey": "deviceType",
+      "FieldDataType": "String",
+      "Description": "device type. Hub Mini",
+      "IsBinary": false,
+      "Icon": "mdi:information",
+      "EntityCategory": "diagnostic"
+    },
+    {
+      "FieldName": "hubDeviceId",
+      "FieldSourceType": "status",
+      "StatusKey": "hubDeviceId",
+      "FieldDataType": "String",
+      "Description": "device's parent Hub ID",
+      "IsBinary": false,
+      "Icon": "mdi:information",
+      "EntityCategory": "diagnostic"
+    }
+  ],
   "Commands": []
 }

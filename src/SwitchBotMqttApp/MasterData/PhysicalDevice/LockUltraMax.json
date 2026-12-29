@@ -1,6 +1,8 @@
 {
   "DeviceType": "LockUltraMax",
   "ApiDeviceTypeString": "Smart Lock Ultra Max",
+  // AdditionalApiDeviceTypeStrings: the Japan model returns "Smart Lock Ultra Max JP" in the device list and status (home-assistant/core#197256).
+  "AdditionalApiDeviceTypeStrings": [ "Smart Lock Ultra Max JP" ],
   // WebhookDeviceTypeString: the official webhook example says "Smart Lock Ultra Max", but a real device (firmware V0.8) sends "Lock Ultra Max" (home-assistant/core#192305).
   // Webhooks are matched to devices by deviceMac. This value is only used to display deviceType (if it does not match, ApiDeviceTypeString is used).
   "WebhookDeviceTypeString": "Lock Ultra Max",
@@ -10,6 +12,18 @@
   "IsSupportCommand": true,
   "DisplayName": "Smart Lock Ultra Max",
   "Fields": [
+    // onlineStatus: not in the official docs, but a real device (Japan model, firmware V0.8) returns it in the status (home-assistant/core#197256).
+    {
+      "FieldName": "onlineStatus",
+      "FieldSourceType": "status",
+      "StatusKey": "onlineStatus",
+      "FieldDataType": "String",
+      "Description": "the connection status of the device. online or offline",
+      "IsBinary": true,
+      "BinarySensorDeviceClass": "connectivity",
+      "OnValue": "online",
+      "OffValue": "offline"
+    },
     {
       "FieldName": "battery",
       "FieldSourceType": "both",

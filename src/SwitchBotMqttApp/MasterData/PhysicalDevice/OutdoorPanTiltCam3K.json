@@ -9,6 +9,18 @@
   "IsSupportCommand": false,
   "DisplayName": "Outdoor Pan/Tilt Cam 3K",
   "Fields": [
+    // online: not in the official docs, but a real device returns it in the status.
+    {
+      "FieldName": "online",
+      "FieldSourceType": "status",
+      "StatusKey": "online",
+      "FieldDataType": "Boolean",
+      "Description": "the connection status of the device. true or false",
+      "IsBinary": true,
+      "BinarySensorDeviceClass": "connectivity",
+      "OnValue": "true",
+      "OffValue": "false"
+    },
     {
       "FieldName": "deviceId",
       "FieldSourceType": "both",
